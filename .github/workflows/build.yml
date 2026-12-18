@@ -27,7 +27,17 @@ jobs:
             exit 1
           fi
           cd "$(dirname "$f")"
-          gradle assembleDebug --no-daemon
+          set +e
+          gradle assembleDebug --no-daemon --console=plain > "$GITHUB_WORKSPACE/build.log" 2>&1
+          code=$?
+          set -e
+          if [ $code -ne 0 ]; then
+            grep -E "^e: |error:|What went wrong|Could not|Execution failed|requires|Unresolved" -A3 "$GITHUB_WORKSPACE/build.log" | head -40 > "$GITHUB_WORKSPACE/err.txt" || true
+            { echo "### ERROR BUILD"; echo '```'; cat "$GITHUB_WORKSPACE/err.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            msg=$(head -14 "$GITHUB_WORKSPACE/err.txt" | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=ERROR BUILD::$msg"
+          fi
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: LEXXY-APK
