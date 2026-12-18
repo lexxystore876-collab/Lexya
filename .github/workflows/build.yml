@@ -27,6 +27,9 @@ jobs:
             exit 1
           fi
           cd "$(dirname "$f")"
+          touch gradle.properties
+          grep -q "android.useAndroidX" gradle.properties || printf "\nandroid.useAndroidX=true\nandroid.nonTransitiveRClass=true\n" >> gradle.properties
+          echo "--- gradle.properties ---"; cat gradle.properties
           set +e
           gradle assembleDebug --no-daemon --console=plain > "$GITHUB_WORKSPACE/build.log" 2>&1
           code=$?
